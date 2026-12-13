@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pune Metro Fare Calculator — Lines 1, 2 & 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: '#F8F9FA',
+            ink: '#0F172A',
+            muted: '#475569',
+            border: '#E2E8F0',
+            line1: '#7E22CE',
+            line2: '#0284C7',
+            line3: '#DB2777',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8F9FA;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Prevent iOS Safari zoom on select focus and enforce comfortable mobile touch targets */
+    select {
+      font-size: 16px !important;
+      min-height: 48px;
+    }
+    /* Custom scrollbar for matrix modal */
+    .matrix-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .matrix-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <!-- Minimalist Transit Emblem -->
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold tracking-tight text-xs sm:text-sm shrink-0">
+            PM
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 leading-tight truncate">
+              Pune Metro Fare Calculator
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 truncate">
+              Official Station Matrix &bull; Lines 1, 2 &amp; 3
+            </p>
+          </div>
+        </div>
+
+        <!-- Mobile-only Quick Matrix Trigger -->
+        <button
+          type="button"
+          id="openMatrixBtnMobile"
+          class="sm:hidden min-h-[40px] text-[11px] font-semibold text-slate-700 bg-slate-50 active:bg-slate-100 border border-slate-300 px-2.5 py-1.5 rounded-lg shrink-0"
+        >
+          Fare Charts
+        </button>
+      </div>
+
+      <!-- Line Legend & Desktop Reference Chart Button -->
+      <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
+        <div class="flex items-center justify-around sm:justify-start w-full sm:w-auto gap-2 text-[11px] sm:text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-lg">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#7E22CE]"></span> Line 1
+          </span>
+          <span class="text-slate-300">|</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#0284C7]"></span> Line 2
+          </span>
+          <span class="text-slate-300">|</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#DB2777]"></span> Line 3
+          </span>
+        </div>
+
+        <button
+          type="button"
+          id="openMatrixBtn"
+          class="hidden sm:inline-flex items-center justify-center min-h-[38px] text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 rounded-lg transition-colors shrink-0"
+        >
+          View Official Charts
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+
+      <!-- Left Column: Journey Planner Form (7 cols) -->
+      <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs">
+        <div class="flex items-center justify-between pb-3 sm:pb-4 mb-4 sm:mb-5 border-b border-slate-100">
+          <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-500">
+            Journey Details
+          </h2>
+          <button
+            type="button"
+            id="resetBtn"
+            class="min-h-[36px] px-2.5 -mr-2.5 text-xs font-semibold text-slate-500 hover:text-slate-900 active:bg-slate-100 rounded-lg transition-colors"
+          >
+            Reset
+          </button>
+        </div>
+
+        <!-- Station Selection Stack (Vertical Card Layout) -->
+        <div class="space-y-3 sm:space-y-4">
+          <!-- Origin Station -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="originSelect" class="block text-xs sm:text-sm font-semibold text-slate-800">
+                Origin Station
+              </label>
+              <span id="originBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-purple-50 text-[#7E22CE] border border-purple-200 shrink-0">
+                Line 1 &bull; Purple
+              </span>
+            </div>
+            <div class="relative">
+              <select
+                id="originSelect"
+                class="w-full appearance-none bg-white border border-slate-300 hover:border-slate-400 focus:border-slate-900 focus:outline-none rounded-xl px-3.5 py-2.5 pr-10 text-base font-medium text-slate-900 transition-colors cursor-pointer"
+              ></select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Centered Horizontal Divider + Circular Swap Button -->
+          <div class="relative flex items-center justify-center py-1">
+            <div class="h-px bg-slate-200 w-full"></div>
+            <button
+              type="button"
+              id="swapBtn"
+              aria-label="Swap Origin and Destination"
+              title="Swap Origin and Destination"
+              class="relative z-10 mx-3 w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-300 shadow-2xs flex items-center justify-center text-slate-700 hover:text-slate-900 transition-all active:scale-95 shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+            </button>
+            <div class="h-px bg-slate-200 w-full"></div>
+          </div>
+
+          <!-- Destination Station -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="destSelect" class="block text-xs sm:text-sm font-semibold text-slate-800">
+                Destination Station
+              </label>
+              <span id="destBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-pink-50 text-[#DB2777] border border-pink-200 shrink-0">
+                Line 3 &bull; Pink
+              </span>
+            </div>
+            <div class="relative">
+              <select
+                id="destSelect"
+                class="w-full appearance-none bg-white border border-slate-300 hover:border-slate-400 focus:border-slate-900 focus:outline-none rounded-xl px-3.5 py-2.5 pr-10 text-base font-medium text-slate-900 transition-colors cursor-pointer"
+              ></select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Journey Controls Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-5 border-t border-slate-100">
+          <!-- Trip Type Toggle -->
+          <div>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+              Journey Type
+            </span>
+            <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
+              <button
+                type="button"
+                id="tripOneWayBtn"
+                data-trip="oneway"
+                class="min-h-[44px] py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all"
+              >
+                One-Way
+              </button>
+              <button
+                type="button"
+                id="tripRoundBtn"
+                data-trip="roundtrip"
+                class="min-h-[44px] py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all"
+              >
+                Two-Way
+              </button>
+            </div>
+          </div>
+
+          <!-- Passenger Count -->
+          <div>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+              Passengers
+            </span>
+            <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl p-1 min-h-[52px]">
+              <button
+                type="button"
+                id="decPaxBtn"
+                aria-label="Decrease passengers"
+                class="w-11 h-11 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 font-bold text-lg transition-colors disabled:opacity-40"
+              >
+                &minus;
+              </button>
+              <div class="text-sm sm:text-base font-semibold text-slate-900 tabular-nums">
+                <span id="paxCountDisplay">1</span>
+                <span id="paxLabelDisplay" class="text-slate-500 font-normal text-xs sm:text-sm">Passenger</span>
+              </div>
+              <button
+                type="button"
+                id="incPaxBtn"
+                aria-label="Increase passengers"
+                class="w-11 h-11 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 font-bold text-lg transition-colors disabled:opacity-40"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ticket / Card Type Segmented Selector (Standard / One Pune Card / Vidyarthi Pass) -->
+        <div class="mt-5 pt-5 border-t border-slate-100">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Ticket / Pass Type
+            </span>
+            <span id="ticketPolicyBadge" class="text-[11px] font-medium text-slate-500">
+              Regular Fare
+            </span>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Ticket or Pass Type"
+            class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200"
+          >
+            <button
+              type="button"
+              id="ticketStandardBtn"
+              data-ticket="standard"
+              class="min-h-[48px] px-2 py-2 rounded-lg text-center transition-all bg-white text-slate-900 shadow-2xs flex flex-col items-center justify-center"
+            >
+              <span class="text-xs font-semibold leading-tight">Standard</span>
+              <span class="text-[10px] font-medium text-slate-500 mt-0.5">0% Off</span>
+            </button>
+
+            <button
+              type="button"
+              id="ticketOnePuneBtn"
+              data-ticket="onepune"
+              class="min-h-[48px] px-2 py-2 rounded-lg text-center transition-all text-slate-600 hover:text-slate-900 flex flex-col items-center justify-center"
+            >
+              <span class="text-xs font-semibold leading-tight">One Pune Card</span>
+              <span class="text-[10px] font-medium text-emerald-700 mt-0.5">10% Off (L1/L2)</span>
+            </button>
+
+            <button
+              type="button"
+              id="ticketVidyarthiBtn"
+              data-ticket="vidyarthi"
+              class="min-h-[48px] px-2 py-2 rounded-lg text-center transition-all text-slate-600 hover:text-slate-900 flex flex-col items-center justify-center"
+            >
+              <span class="text-xs font-semibold leading-tight">Vidyarthi Pass</span>
+              <span class="text-[10px] font-medium text-purple-700 mt-0.5">30% Off (L1/L2)</span>
+            </button>
+          </div>
+
+          <p id="ticketHelperNote" class="text-[11px] sm:text-xs text-slate-500 mt-2 leading-relaxed">
+            Standard QR, Paper &amp; NCMC fare across Lines 1, 2 &amp; 3.
+          </p>
+        </div>
+      </section>
+
+      <!-- Right Column: Fare Receipt & Breakdown (5 cols) -->
+      <aside class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs">
+        <div class="flex items-center justify-between gap-2 pb-3 sm:pb-4 mb-4 sm:mb-5 border-b border-slate-100">
+          <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-500">
+            Fare Summary
+          </h2>
+          <span id="routeTypeTag" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 truncate max-w-[190px]">
+            Cross-Line Route
+          </span>
+        </div>
+
+        <!-- Responsive Fare Cards: 2-column top row (One-Way & Two-Way) + Full-Width Total Payable bar below on mobile; 3-column grid on xl/desktop -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3 mb-5">
+          <!-- One-Way (Per Pax) -->
+          <div class="border border-slate-200 rounded-xl p-3 bg-white min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 truncate">One-Way (1 Pax)</div>
+            <div id="oneWayPerPax" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+              &#8377;0
+            </div>
+          </div>
+
+          <!-- Two-Way (Per Pax) -->
+          <div class="border border-slate-200 rounded-xl p-3 bg-white min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 truncate">Two-Way (1 Pax)</div>
+            <div id="twoWayPerPax" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+              &#8377;0
+            </div>
+          </div>
+
+          <!-- Emphasized Total Payable Bar (Full width on mobile, 3rd column on desktop) -->
+          <div class="col-span-2 md:col-span-1 lg:col-span-2 xl:col-span-1 bg-slate-900 text-white rounded-xl p-3.5 sm:p-4 flex flex-row md:flex-col lg:flex-row xl:flex-col items-center md:items-start lg:items-center xl:items-start justify-between gap-2 min-w-0">
+            <div class="min-w-0">
+              <div id="totalTitleLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 truncate">
+                Total Payable (1 Pax &bull; One-Way)
+              </div>
+              <div id="discountSavedTag" class="hidden mt-1 inline-block text-[11px] font-semibold text-emerald-300 bg-emerald-950/80 border border-emerald-700/60 px-2 py-0.5 rounded-md tabular-nums">
+                You save &#8377;0 per trip
+              </div>
+            </div>
+            <div id="totalFareAmount" class="text-2xl sm:text-3xl md:text-2xl lg:text-3xl xl:text-2xl font-bold tracking-tight text-white tabular-nums shrink-0">
+              &#8377;0
+            </div>
+          </div>
+        </div>
+
+        <!-- Route & Segment Breakdown -->
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+            Route &amp; Interchange Breakdown
+          </h3>
+          <div id="routeBreakdownContainer" class="space-y-2.5 text-sm">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Copy Summary Action -->
+        <div class="mt-5 pt-4 border-t border-slate-100">
+          <button
+            type="button"
+            id="copyFareBtn"
+            class="w-full min-h-[46px] py-2.5 px-4 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copyBtnText">Copy Fare Breakdown</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Compact Network Information Footer Strip -->
+    <div class="mt-4 sm:mt-6 bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <strong class="font-semibold text-slate-800">Interchange Hubs:</strong>
+        <span>District Court (Lines 1, 2 &amp; 3) &bull; Shivaji Nagar (Lines 1 &amp; 3)</span>
+      </div>
+      <div class="text-slate-500">
+        One Pune Card (10%) &amp; Vidyarthi Pass (30%) discounts apply on Maha Metro Lines 1 &amp; 2.
+      </div>
+    </div>
+  </main>
+
+  <!-- Official Fare Charts Reference Modal / Mobile Drawer -->
+  <div id="matrixModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-2 sm:p-6 flex items-end sm:items-center justify-center">
+    <div class="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl w-full max-w-6xl h-[88vh] sm:max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-3.5 sm:px-5 py-3 sm:py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Official Pune Metro Fare Charts (&#8377;)</h3>
+            <p class="text-[11px] sm:text-xs text-slate-500">Scroll horizontally &amp; vertically to inspect exact station fares.</p>
+          </div>
+          <button
+            type="button"
+            id="closeMatrixBtnMobile"
+            class="sm:hidden w-10 h-10 -mr-1 -mt-1 flex items-center justify-center rounded-lg text-slate-500 active:bg-slate-100"
+            aria-label="Close modal"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <div class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-slate-100 rounded-lg border border-slate-200">
+            <button
+              type="button"
+              id="tabL12Btn"
+              class="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs"
+            >
+              Lines 1 &amp; 2 Matrix
+            </button>
+            <button
+              type="button"
+              id="tabL3Btn"
+              class="min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900"
+            >
+              Line 3 Matrix
+            </button>
+          </div>
+          <button
+            type="button"
+            id="closeMatrixBtn"
+            class="hidden sm:flex w-10 h-10 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            aria-label="Close modal"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Table Container -->
+      <div id="matrixTableWrapper" class="flex-1 overflow-auto matrix-scroll p-2 sm:p-4 overscroll-contain">
+        <!-- Rendered dynamically when opened -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * PUNE METRO EXACT FARE DATA (LINES 1, 2 & 3)
+     * ============================================================================
+     */
+
+    // Line 1 (Purple) & Line 2 (Aqua) Stations (29 entries matching the Maha Metro chart)
+    const L12_STATIONS = [
+      { id: 'L1_0',  idx: 0,  code: 'PIM', name: 'PCMC', line: 1 },
+      { id: 'L1_1',  idx: 1,  code: 'STG', name: 'Sant Tukaram Nagar', line: 1 },
+      { id: 'L1_2',  idx: 2,  code: 'BHO', name: 'Nashik Phata (Bhosari)', line: 1 },
+      { id: 'L1_3',  idx: 3,  code: 'KWA', name: 'Kasarwadi', line: 1 },
+      { id: 'L1_4',  idx: 4,  code: 'PGD', name: 'Phugewadi', line: 1 },
+      { id: 'L1_5',  idx: 5,  code: 'DDI', name: 'Dapodi', line: 1 },
+      { id: 'L1_6',  idx: 6,  code: 'BPI', name: 'Bopodi', line: 1 },
+      { id: 'L1_7',  idx: 7,  code: 'KHK', name: 'Khadki', line: 1 },
+      { id: 'L1_8',  idx: 8,  code: 'SJO', name: 'Shivaji Nagar', line: 1, interchange: 'L1 / L3' },
+      { id: 'L1_9',  idx: 9,  code: 'CVC', name: 'District Court (Line 1)', line: 1, interchange: 'L1 / L2 / L3' },
+      { id: 'L1_10', idx: 10, code: 'BPD', name: 'Kasba Peth', line: 1 },
+      { id: 'L1_11', idx: 11, code: 'MNA', name: 'Mahatma Phule Mandai', line: 1 },
+      { id: 'L1_12', idx: 12, code: 'SGT', name: 'Swargate', line: 1 },
+
+      { id: 'L2_13', idx: 13, code: 'VNZ', name: 'Vanaz', line: 2 },
+      { id: 'L2_14', idx: 14, code: 'AND', name: 'Anand Nagar', line: 2 },
+      { id: 'L2_15', idx: 15, code: 'ICY', name: 'Paud Phata', line: 2 },
+      { id: 'L2_16', idx: 16, code: 'NST', name: 'S. N. D. T. College', line: 2 },
+      { id: 'L2_17', idx: 17, code: 'GWC', name: 'Garware College', line: 2 },
+      { id: 'L2_18', idx: 18, code: 'DGK', name: 'Deccan Gymkhana', line: 2 },
+      { id: 'L2_19', idx: 19, code: 'SAN', name: 'Chhatrapati Sambhaji Udyan', line: 2 },
+      { id: 'L2_20', idx: 20, code: 'PMC', name: 'PMC', line: 2 },
+      { id: 'L2_21', idx: 21, code: 'CVC', name: 'District Court (Line 2)', line: 2, interchange: 'L1 / L2 / L3' },
+      { id: 'L2_22', idx: 22, code: 'MGA', name: 'R.T.O., Pune', line: 2 },
+      { id: 'L2_23', idx: 23, code: 'PRS', name: 'Pune Railway Station', line: 2 },
+      { id: 'L2_24', idx: 24, code: 'RUC', name: 'Ruby Hall Clinic', line: 2 },
+      { id: 'L2_25', idx: 25, code: 'BUN', name: 'Bund Garden', line: 2 },
+      { id: 'L2_26', idx: 26, code: 'YER', name: 'Yerwada', line: 2 },
+      { id: 'L2_27', idx: 27, code: 'KNA', name: 'Kalyani Nagar', line: 2 },
+      { id: 'L2_28', idx: 28, code: 'RAW', name: 'Ramwadi', line: 2 }
+    ];
+
+    // Exact 29x29 Fare Matrix for Line 1 (Purple) & Line 2 (Aqua)
+    const L12_MATRIX = [
+      /* 0  PIM */ [0,15,15,20,20,25,25,25,30,30,30,30,30, 35,35,30,30,30,30,30,30,30,30,30,30,30,30,35,35],
+      /* 1  STG */ [15,0,10,15,15,15,20,25,25,25,30,30,30, 30,30,30,30,25,25,30,25,25,30,30,30,30,30,30,35],
+      /* 2  BHO */ [15,10,0,10,15,15,20,20,25,25,25,30,30, 30,30,30,30,30,30,25,25,25,25,30,30,30,30,30,35],
+      /* 3  KWA */ [20,15,10,0,10,10,15,20,25,25,25,25,30, 30,30,30,30,25,25,25,25,25,25,25,25,30,30,30,30],
+      /* 4  PGD */ [20,15,15,10,0,10,15,15,25,25,25,25,30, 30,30,30,25,25,25,25,25,25,25,25,25,25,30,30,30],
+      /* 5  DDI */ [25,15,15,10,10,0,10,15,25,25,25,25,30, 30,25,25,25,25,25,25,25,25,25,25,25,25,25,30,30],
+      /* 6  BPI */ [25,20,20,15,15,10,0,10,20,20,25,25,25, 30,25,25,25,25,20,25,25,25,25,25,25,25,25,25,30],
+      /* 7  KHK */ [25,25,20,20,15,15,10,0,15,20,20,25,25, 25,25,25,25,25,25,20,20,20,20,25,25,25,25,25,30],
+      /* 8  SJO */ [30,25,25,25,25,25,20,15,0,10,15,15,20, 25,25,20,20,15,15,15,10,10,15,15,15,20,20,25,25],
+      /* 9  CVC */ [30,25,25,25,25,25,20,20,10,0,10,15,15, 25,20,20,15,15,10,10,10,0,10,10,15,15,20,25,25],
+      /* 10 BPD */ [30,30,25,25,25,25,25,20,15,10,0,10,15, 25,25,20,20,15,15,15,10,10,15,15,15,20,20,25,25],
+      /* 11 MNA */ [30,30,30,25,25,25,25,25,15,15,10,0,10, 25,25,25,20,20,15,15,15,15,15,15,20,20,25,25,25],
+      /* 12 SGT */ [30,30,30,30,30,30,25,25,20,15,15,10,0, 25,25,25,25,25,20,20,20,15,20,20,25,25,25,25,25],
+      /* 13 VNZ */ [35,30,30,30,30,30,30,25,25,25,25,25,25, 0,10,10,15,15,20,20,20,25,25,25,25,25,25,30,30],
+      /* 14 AND */ [35,30,30,30,30,25,25,25,25,20,25,25,25, 10,0,10,10,15,15,20,20,20,20,25,25,25,25,30,30],
+      /* 15 ICY */ [30,30,30,30,30,25,25,25,20,20,20,25,25, 10,10,0,10,10,15,15,20,20,20,25,25,25,25,25,30],
+      /* 16 NST */ [30,30,30,30,25,25,25,25,20,15,20,20,25, 15,10,10,0,10,10,15,15,15,20,20,25,25,25,25,25],
+      /* 17 GWC */ [30,25,30,25,25,25,25,25,15,15,15,20,25, 15,15,10,10,0,10,10,15,15,15,20,20,25,25,25,25],
+      /* 18 DGK */ [30,25,30,25,25,25,20,25,15,10,15,15,20, 20,15,15,10,10,0,10,10,10,15,15,25,25,20,25,25],
+      /* 19 SAN */ [30,30,25,25,25,25,25,20,15,10,15,15,20, 20,20,15,15,10,10,0,10,10,15,15,15,25,20,25,25],
+      /* 20 PMC */ [30,25,25,25,25,25,25,20,10,10,10,15,20, 20,20,20,15,15,10,10,0,10,10,15,15,20,20,25,25],
+      /* 21 CVC */ [30,25,25,25,25,25,25,20,10,0,10,15,15, 25,20,20,15,15,10,10,10,0,10,10,15,15,20,25,25],
+      /* 22 MGA */ [30,30,25,25,25,25,25,20,15,10,15,15,20, 25,20,20,20,15,15,15,10,10,0,10,10,15,15,20,25],
+      /* 23 PRS */ [30,30,30,25,25,25,25,25,15,10,15,15,20, 25,25,25,20,20,15,15,15,10,10,0,10,10,15,20,25],
+      /* 24 RUC */ [30,30,30,25,25,25,25,25,15,15,15,20,25, 25,25,25,25,20,25,15,15,15,10,10,0,10,10,20,20],
+      /* 25 BUN */ [30,30,30,30,25,25,25,25,20,15,20,20,25, 25,25,25,25,25,25,25,20,15,15,10,10,0,10,15,20],
+      /* 26 YER */ [30,30,30,30,30,25,25,25,20,20,20,25,25, 25,25,25,25,25,20,20,20,20,15,15,10,10,0,15,15],
+      /* 27 KNA */ [35,30,30,30,30,30,25,25,25,25,25,25,25, 30,30,25,25,25,25,25,25,25,20,20,20,15,15,0,10],
+      /* 28 RAW */ [35,35,35,30,30,30,30,30,25,25,25,25,25, 30,30,30,25,25,25,25,25,25,25,25,20,20,15,10,0]
+    ];
+
+    // Line 3 (Pink Line - Hinjawadi to District Court) Stations (23 entries)
+    const L3_STATIONS = [
+      { id: 'L3_0',  idx: 0,  name: 'Maan', line: 3 },
+      { id: 'L3_1',  idx: 1,  name: 'Maan - MIDC Circle, Phase - II', line: 3 },
+      { id: 'L3_2',  idx: 2,  name: 'Maan Bus Depot', line: 3 },
+      { id: 'L3_3',  idx: 3,  name: 'Hinjawadi Phase - II Circle - II', line: 3 },
+      { id: 'L3_4',  idx: 4,  name: 'Hinjawadi Phase - II Circle - I', line: 3 },
+      { id: 'L3_5',  idx: 5,  name: 'Padmabhushan Chowk', line: 3 },
+      { id: 'L3_6',  idx: 6,  name: 'Shree Chhatrapati Shivaji Maharaj Chowk, Hinjawadi', line: 3 },
+      { id: 'L3_7',  idx: 7,  name: 'Hinjawadi Phase - I', line: 3 },
+      { id: 'L3_8',  idx: 8,  name: 'Wakad Chowk', line: 3 },
+      { id: 'L3_9',  idx: 9,  name: 'Shree Shiv Chhatrapati Sports Complex, Mahalunge', line: 3 },
+      { id: 'L3_10', idx: 10, name: 'Mitcon Balewadi', line: 3 },
+      { id: 'L3_11', idx: 11, name: 'R. K. Laxman Museum Balewadi', line: 3 },
+      { id: 'L3_12', idx: 12, name: 'Balewadi High Street', line: 3 },
+      { id: 'L3_13', idx: 13, name: 'Balewadi Phata', line: 3 },
+      { id: 'L3_14', idx: 14, name: 'Baner Gaon', line: 3 },
+      { id: 'L3_15', idx: 15, name: 'Baner Pashan Link Road', line: 3 },
+      { id: 'L3_16', idx: 16, name: 'Aundh', line: 3 },
+      { id: 'L3_17', idx: 17, name: 'Sakal Nagar', line: 3 },
+      { id: 'L3_18', idx: 18, name: 'Savitribai Phule Pune University', line: 3 },
+      { id: 'L3_19', idx: 19, name: 'Bhoslenagar - RBI', line: 3 },
+      { id: 'L3_20', idx: 20, name: 'Agriculture College', line: 3 },
+      { id: 'L3_21', idx: 21, name: 'Shivaji Nagar (Line 3)', line: 3, interchange: 'L1 / L3' },
+      { id: 'L3_22', idx: 22, name: 'District Court, Pune (Line 3)', line: 3, interchange: 'L1 / L2 / L3' }
+    ];
+
+    // Exact 23x23 Fare Matrix for Line 3 (Puneri Metro)
+    // Note: Diagonal in Puneri Metro chart displays minimum slab ₹12 for same station;
+    // when transferring at an interchange (0 travel on that leg), interchange leg cost is ₹0.
+    const L3_MATRIX = [
+      /* 0  */ [12,12,25,25,25,37,37,37,43,43,43,43,43,49,49,49,49,49,62,62,62,62,62],
+      /* 1  */ [12,12,12,12,25,37,37,37,37,43,43,43,43,43,49,49,49,49,49,62,62,62,62],
+      /* 2  */ [25,12,12,12,12,25,37,37,37,37,43,43,43,43,49,49,49,49,49,49,62,62,62],
+      /* 3  */ [25,12,12,12,12,25,25,37,37,37,37,43,43,43,43,49,49,49,49,49,49,62,62],
+      /* 4  */ [25,25,12,12,12,12,25,25,37,37,37,37,37,43,43,43,49,49,49,49,49,49,62],
+      /* 5  */ [37,37,25,25,12,12,12,25,25,37,37,37,37,37,43,43,43,49,49,49,49,49,49],
+      /* 6  */ [37,37,37,25,25,12,12,12,25,25,37,37,37,37,37,43,43,43,49,49,49,49,49],
+      /* 7  */ [37,37,37,37,25,25,12,12,12,25,25,37,37,37,37,37,43,43,43,49,49,49,49],
+      /* 8  */ [43,37,37,37,37,25,25,12,12,12,25,25,25,37,37,37,37,43,43,43,43,49,49],
+      /* 9  */ [43,43,37,37,37,37,25,25,12,12,12,12,25,25,37,37,37,37,43,43,43,43,49],
+      /* 10 */ [43,43,43,37,37,37,37,25,25,12,12,12,12,25,25,37,37,37,43,43,43,43,43],
+      /* 11 */ [43,43,43,43,37,37,37,37,25,12,12,12,12,12,25,25,37,37,37,43,43,43,43],
+      /* 12 */ [43,43,43,43,37,37,37,37,25,25,12,12,12,12,25,25,37,37,37,37,43,43,43],
+      /* 13 */ [49,43,43,43,43,37,37,37,37,25,25,12,12,12,12,25,25,37,37,37,37,43,43],
+      /* 14 */ [49,49,49,43,43,43,37,37,37,37,25,25,25,12,12,12,25,25,37,37,37,37,37],
+      /* 15 */ [49,49,49,49,43,43,43,37,37,37,37,25,25,25,12,12,12,25,25,37,37,37,37],
+      /* 16 */ [49,49,49,49,49,43,43,43,37,37,37,37,37,25,25,12,12,12,25,25,25,37,37],
+      /* 17 */ [49,49,49,49,49,49,43,43,43,37,37,37,37,37,25,25,12,12,12,25,25,25,37],
+      /* 18 */ [62,49,49,49,49,49,49,43,43,43,43,37,37,37,37,25,25,12,12,12,12,25,25],
+      /* 19 */ [62,62,49,49,49,49,49,49,43,43,43,43,37,37,37,37,25,25,12,12,12,12,25],
+      /* 20 */ [62,62,62,49,49,49,49,49,43,43,43,43,43,37,37,37,25,25,12,12,12,12,12],
+      /* 21 */ [62,62,62,62,49,49,49,49,49,43,43,43,43,43,37,37,37,25,25,12,12,12,12],
+      /* 22 */ [62,62,62,62,62,49,49,49,49,49,43,43,43,43,37,37,37,37,25,25,12,12,12]
+    ];
+
+    // Unified lookup map for all stations
+    const ALL_STATIONS_MAP = {};
+    [...L12_STATIONS, ...L3_STATIONS].forEach(st => {
+      ALL_STATIONS_MAP[st.id] = st;
+    });
+
+    // Ticket / Pass Configurations (Discounts apply strictly to Line 1 & Line 2 legs)
+    const TICKET_TYPES = {
+      standard: {
+        id: 'standard',
+        label: 'Standard Ticket',
+        shortLabel: 'Standard (0%)',
+        l12DiscountRate: 0,
+        badgeText: 'Regular Fare',
+        helperText: 'Standard QR, Paper & NCMC fare across Lines 1, 2 & 3.'
+      },
+      onepune: {
+        id: 'onepune',
+        label: 'One Pune Card',
+        shortLabel: 'One Pune Card (10% Off)',
+        l12DiscountRate: 0.10,
+        badgeText: '10% Off on Line 1 & 2',
+        helperText: '10% discount applies on Line 1 (Purple) & Line 2 (Aqua). Line 3 (Pink) remains standard chart fare.'
+      },
+      vidyarthi: {
+        id: 'vidyarthi',
+        label: 'Vidyarthi Pass',
+        shortLabel: 'Vidyarthi Pass (30% Off)',
+        l12DiscountRate: 0.30,
+        badgeText: '30% Student Discount (L1/L2)',
+        helperText: 'One Pune Vidyarthi Pass (Student MTS Card): flat 30% off on Line 1 & Line 2 (Mon–Sun). Line 3 remains standard fare.'
+      }
+    };
+
+    /**
+     * ============================================================================
+     * APPLICATION STATE
+     * ============================================================================
+     */
+    const state = {
+      originId: 'L1_0',        // Default: PCMC (Line 1)
+      destId: 'L3_7',          // Default: Hinjawadi Phase - I (Line 3)
+      tripType: 'oneway',      // 'oneway' | 'roundtrip'
+      passengers: 1,           // 1 to 10
+      ticketType: 'standard',  // 'standard' | 'onepune' | 'vidyarthi'
+      activeMatrixTab: 'L12'   // 'L12' | 'L3'
+    };
+
+    /**
+     * ============================================================================
+     * DOM REFERENCES
+     * ============================================================================
+     */
+    const originSelect = document.getElementById('originSelect');
+    const destSelect = document.getElementById('destSelect');
+    const originBadge = document.getElementById('originBadge');
+    const destBadge = document.getElementById('destBadge');
+    const swapBtn = document.getElementById('swapBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const tripOneWayBtn = document.getElementById('tripOneWayBtn');
+    const tripRoundBtn = document.getElementById('tripRoundBtn');
+    const decPaxBtn = document.getElementById('decPaxBtn');
+    const incPaxBtn = document.getElementById('incPaxBtn');
+    const paxCountDisplay = document.getElementById('paxCountDisplay');
+    const paxLabelDisplay = document.getElementById('paxLabelDisplay');
+
+    const ticketStandardBtn = document.getElementById('ticketStandardBtn');
+    const ticketOnePuneBtn = document.getElementById('ticketOnePuneBtn');
+    const ticketVidyarthiBtn = document.getElementById('ticketVidyarthiBtn');
+    const ticketPolicyBadge = document.getElementById('ticketPolicyBadge');
+    const ticketHelperNote = document.getElementById('ticketHelperNote');
+
+    const routeTypeTag = document.getElementById('routeTypeTag');
+    const totalTitleLabel = document.getElementById('totalTitleLabel');
+    const totalFareAmount = document.getElementById('totalFareAmount');
+    const discountSavedTag = document.getElementById('discountSavedTag');
+    const oneWayPerPax = document.getElementById('oneWayPerPax');
+    const twoWayPerPax = document.getElementById('twoWayPerPax');
+    const routeBreakdownContainer = document.getElementById('routeBreakdownContainer');
+    const copyFareBtn = document.getElementById('copyFareBtn');
+    const copyBtnText = document.getElementById('copyBtnText');
+
+    // Modal elements
+    const matrixModal = document.getElementById('matrixModal');
+    const openMatrixBtn = document.getElementById('openMatrixBtn');
+    const openMatrixBtnMobile = document.getElementById('openMatrixBtnMobile');
+    const closeMatrixBtn = document.getElementById('closeMatrixBtn');
+    const closeMatrixBtnMobile = document.getElementById('closeMatrixBtnMobile');
+    const tabL12Btn = document.getElementById('tabL12Btn');
+    const tabL3Btn = document.getElementById('tabL3Btn');
+    const matrixTableWrapper = document.getElementById('matrixTableWrapper');
+
+    /**
+     * ============================================================================
+     * INITIALIZE STATION DROPDOWNS
+     * ============================================================================
+     */
+    function populateStationDropdowns() {
+      const groups = [
+        {
+          label: 'Line 1 — Purple Line (PCMC to Swargate)',
+          stations: L12_STATIONS.filter(s => s.line === 1)
+        },
+        {
+          label: 'Line 2 — Aqua Line (Vanaz to Ramwadi)',
+          stations: L12_STATIONS.filter(s => s.line === 2)
+        },
+        {
+          label: 'Line 3 — Pink Line (Maan / Hinjawadi to District Court)',
+          stations: L3_STATIONS
+        }
+      ];
+
+      [originSelect, destSelect].forEach(selectEl => {
+        selectEl.innerHTML = '';
+        groups.forEach(group => {
+          const optgroup = document.createElement('optgroup');
+          optgroup.label = group.label;
+          group.stations.forEach(st => {
+            const opt = document.createElement('option');
+            opt.value = st.id;
+            const codePrefix = st.code ? `[${st.code}] ` : '';
+            const icSuffix = st.interchange ? ` • Interchange (${st.interchange})` : '';
+            opt.textContent = `${codePrefix}${st.name}${icSuffix}`;
+            optgroup.appendChild(opt);
+          });
+          selectEl.appendChild(optgroup);
+        });
+      });
+
+      originSelect.value = state.originId;
+      destSelect.value = state.destId;
+    }
+
+    /**
+     * ============================================================================
+     * FARE CALCULATION ENGINE
+     * ============================================================================
+     */
+    function applyMahaDiscount(baseFare, ticketTypeKey) {
+      const cfg = TICKET_TYPES[ticketTypeKey] || TICKET_TYPES.standard;
+      if (cfg.l12DiscountRate <= 0 || baseFare <= 0) return baseFare;
+      return Math.round(baseFare * (1 - cfg.l12DiscountRate) * 100) / 100;
+    }
+
+    function formatRupees(val) {
+      return Number.isInteger(val) ? `₹${val}` : `₹${val.toFixed(2)}`;
+    }
+
+    function calculateJourney(origin, dest, ticketTypeKey) {
+      const ticketCfg = TICKET_TYPES[ticketTypeKey] || TICKET_TYPES.standard;
+      const discountPct = Math.round(ticketCfg.l12DiscountRate * 100);
+
+      // Case 1: Same exact station ID
+      if (origin.id === dest.id) {
+        return {
+          routeCategory: 'Same Station',
+          baseOneWay: 0,
+          netOneWay: 0,
+          isCrossNetwork: false,
+          legs: [
+            {
+              line: origin.line,
+              from: origin.name,
+              to: dest.name,
+              baseFare: 0,
+              netFare: 0,
+              note: 'Origin and destination are identical.'
+            }
+          ]
+        };
+      }
+
+      // Case 2: Both stations on Maha Metro (Line 1 and/or Line 2)
+      if ((origin.line === 1 || origin.line === 2) && (dest.line === 1 || dest.line === 2)) {
+        const rawFare = L12_MATRIX[origin.idx][dest.idx];
+        const netFare = applyMahaDiscount(rawFare, ticketTypeKey);
+        const isInterchange = origin.line !== dest.line;
+        const discountNote = discountPct > 0
+          ? ` (${ticketCfg.label}: ${discountPct}% off ₹${rawFare})`
+          : '';
+
+        return {
+          routeCategory: isInterchange ? 'Interchange (L1 ↔ L2)' : `Direct Line ${origin.line}`,
+          baseOneWay: rawFare,
+          netOneWay: netFare,
+          isCrossNetwork: false,
+          legs: isInterchange
+            ? [
+                {
+                  line: origin.line,
+                  from: origin.name,
+                  to: 'District Court (Interchange)',
+                  baseFare: null,
+                  netFare: null,
+                  note: `Board Line ${origin.line} towards District Court`
+                },
+                {
+                  line: dest.line,
+                  from: 'District Court (Interchange)',
+                  to: dest.name,
+                  baseFare: rawFare,
+                  netFare: netFare,
+                  note: `Integrated Maha Metro L1/L2 fare${discountNote}`
+                }
+              ]
+            : [
+                {
+                  line: origin.line,
+                  from: origin.name,
+                  to: dest.name,
+                  baseFare: rawFare,
+                  netFare: netFare,
+                  note: `Direct travel on Line ${origin.line}${discountNote}`
+                }
+              ]
+        };
+      }
+
+      // Case 3: Both stations on Line 3 (Puneri Metro)
+      if (origin.line === 3 && dest.line === 3) {
+        const rawFare = L3_MATRIX[origin.idx][dest.idx];
+        const l3Note = discountPct > 0
+          ? `Direct Line 3 travel (${ticketCfg.label} discount applies to Lines 1 & 2 only)`
+          : 'Direct travel on Puneri Metro Line 3';
+
+        return {
+          routeCategory: 'Direct Line 3',
+          baseOneWay: rawFare,
+          netOneWay: rawFare,
+          isCrossNetwork: false,
+          legs: [
+            {
+              line: 3,
+              from: origin.name,
+              to: dest.name,
+              baseFare: rawFare,
+              netFare: rawFare,
+              note: l3Note
+            }
+          ]
+        };
+      }
+
+      // Case 4: Cross-Network Journey (Line 3 <-> Line 1 or Line 2)
+      const isOriginL3 = origin.line === 3;
+      const l3St = isOriginL3 ? origin : dest;
+      const l12St = isOriginL3 ? dest : origin;
+
+      const candidates = [
+        {
+          hubName: 'District Court',
+          l3Idx: 22,
+          l12Idx: 9
+        },
+        {
+          hubName: 'Shivaji Nagar',
+          l3Idx: 21,
+          l12Idx: 8
+        }
+      ];
+
+      let bestOption = null;
+
+      candidates.forEach(hub => {
+        const l3LegBase = l3St.idx === hub.l3Idx ? 0 : L3_MATRIX[l3St.idx][hub.l3Idx];
+        const l12LegBase = (l12St.idx === hub.l12Idx || (hub.l12Idx === 9 && l12St.idx === 21))
+          ? 0
+          : L12_MATRIX[l12St.idx][hub.l12Idx];
+
+        const l12LegNet = applyMahaDiscount(l12LegBase, ticketTypeKey);
+        const totalBase = l3LegBase + l12LegBase;
+        const totalNet = l3LegBase + l12LegNet;
+
+        if (!bestOption || totalNet < bestOption.totalNet) {
+          bestOption = {
+            hubName: hub.hubName,
+            l3LegBase,
+            l12LegBase,
+            l12LegNet,
+            totalBase,
+            totalNet
+          };
+        }
+      });
+
+      const l12LegNote = bestOption.l12LegBase === 0
+        ? 'Station interchange transfer'
+        : discountPct > 0
+          ? `Maha Metro Line ${l12St.line} (${discountPct}% off ₹${bestOption.l12LegBase} with ${ticketCfg.label})`
+          : `Maha Metro Line ${l12St.line} ticket`;
+
+      const l3LegNote = bestOption.l3LegBase === 0
+        ? 'Station interchange transfer'
+        : discountPct > 0
+          ? 'Puneri Metro Line 3 (full standard fare)'
+          : 'Puneri Metro Line 3 ticket';
+
+      const firstLeg = isOriginL3
+        ? {
+            line: 3,
+            from: origin.name,
+            to: `${bestOption.hubName} (Interchange)`,
+            baseFare: bestOption.l3LegBase,
+            netFare: bestOption.l3LegBase,
+            note: l3LegNote
+          }
+        : {
+            line: origin.line,
+            from: origin.name,
+            to: `${bestOption.hubName} (Interchange)`,
+            baseFare: bestOption.l12LegBase,
+            netFare: bestOption.l12LegNet,
+            note: l12LegNote
+          };
+
+      const secondLeg = isOriginL3
+        ? {
+            line: dest.line,
+            from: `${bestOption.hubName} (Interchange)`,
+            to: dest.name,
+            baseFare: bestOption.l12LegBase,
+            netFare: bestOption.l12LegNet,
+            note: l12LegNote
+          }
+        : {
+            line: 3,
+            from: `${bestOption.hubName} (Interchange)`,
+            to: dest.name,
+            baseFare: bestOption.l3LegBase,
+            netFare: bestOption.l3LegBase,
+            note: l3LegNote
+          };
+
+      return {
+        routeCategory: `Via ${bestOption.hubName}`,
+        baseOneWay: bestOption.totalBase,
+        netOneWay: bestOption.totalNet,
+        isCrossNetwork: true,
+        l12LegBase: bestOption.l12LegBase,
+        l12LegNet: bestOption.l12LegNet,
+        l3LegBase: bestOption.l3LegBase,
+        legs: [firstLeg, secondLeg]
+      };
+    }
+
+    /**
+     * ============================================================================
+     * UI RENDERING
+     * ============================================================================
+     */
+    function getLineBadgeStyle(line) {
+      if (line === 1) {
+        return {
+          text: 'Line 1 • Purple',
+          classes: 'bg-purple-50 text-[#7E22CE] border-purple-200',
+          dot: 'bg-[#7E22CE]'
+        };
+      }
+      if (line === 2) {
+        return {
+          text: 'Line 2 • Aqua',
+          classes: 'bg-sky-50 text-[#0284C7] border-sky-200',
+          dot: 'bg-[#0284C7]'
+        };
+      }
+      return {
+        text: 'Line 3 • Pink',
+        classes: 'bg-pink-50 text-[#DB2777] border-pink-200',
+        dot: 'bg-[#DB2777]'
+      };
+    }
+
+    function render() {
+      const origin = ALL_STATIONS_MAP[state.originId];
+      const dest = ALL_STATIONS_MAP[state.destId];
+      const ticketCfg = TICKET_TYPES[state.ticketType] || TICKET_TYPES.standard;
+
+      // Update Line Badges
+      const oStyle = getLineBadgeStyle(origin.line);
+      originBadge.textContent = oStyle.text;
+      originBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${oStyle.classes}`;
+
+      const dStyle = getLineBadgeStyle(dest.line);
+      destBadge.textContent = dStyle.text;
+      destBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${dStyle.classes}`;
+
+      // Update Trip Type Toggle Styles
+      if (state.tripType === 'oneway') {
+        tripOneWayBtn.className = 'min-h-[44px] py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all';
+        tripRoundBtn.className = 'min-h-[44px] py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        tripRoundBtn.className = 'min-h-[44px] py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-2xs transition-all';
+        tripOneWayBtn.className = 'min-h-[44px] py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+      }
+
+      // Update Ticket / Pass Selector Pill Tabs
+      const ticketButtons = [
+        { key: 'standard', el: ticketStandardBtn },
+        { key: 'onepune', el: ticketOnePuneBtn },
+        { key: 'vidyarthi', el: ticketVidyarthiBtn }
+      ];
+      ticketButtons.forEach(item => {
+        if (state.ticketType === item.key) {
+          item.el.className = 'min-h-[48px] px-2 py-2 rounded-lg text-center transition-all bg-white text-slate-900 shadow-2xs ring-1 ring-slate-900/10 flex flex-col items-center justify-center';
+        } else {
+          item.el.className = 'min-h-[48px] px-2 py-2 rounded-lg text-center transition-all text-slate-600 hover:text-slate-900 flex flex-col items-center justify-center';
+        }
+      });
+      ticketPolicyBadge.textContent = ticketCfg.badgeText;
+      ticketHelperNote.textContent = ticketCfg.helperText;
+
+      // Update Passenger Display
+      paxCountDisplay.textContent = state.passengers;
+      paxLabelDisplay.textContent = state.passengers === 1 ? 'Passenger' : 'Passengers';
+      decPaxBtn.disabled = state.passengers <= 1;
+      incPaxBtn.disabled = state.passengers >= 10;
+
+      // Compute Fares
+      const result = calculateJourney(origin, dest, state.ticketType);
+      const multiplier = state.tripType === 'roundtrip' ? 2 : 1;
+
+      const oneWayPaxFare = result.netOneWay;
+      const twoWayPaxFare = Math.round(result.netOneWay * 2 * 100) / 100;
+
+      const totalNet = Math.round(oneWayPaxFare * multiplier * state.passengers * 100) / 100;
+      const totalBase = Math.round(result.baseOneWay * multiplier * state.passengers * 100) / 100;
+      const totalSaved = Math.round((totalBase - totalNet) * 100) / 100;
+
+      // Update Summary Cards
+      routeTypeTag.textContent = result.routeCategory;
+      const tripText = state.tripType === 'roundtrip' ? 'Two-Way' : 'One-Way';
+      const paxText = `${state.passengers} Pax`;
+      totalTitleLabel.textContent = `Total (${paxText} • ${tripText})`;
+      totalFareAmount.textContent = formatRupees(totalNet);
+
+      if (totalSaved > 0) {
+        discountSavedTag.textContent = `You save ${formatRupees(totalSaved)} per trip`;
+        discountSavedTag.classList.remove('hidden');
+      } else {
+        discountSavedTag.classList.add('hidden');
+      }
+
+      oneWayPerPax.textContent = formatRupees(oneWayPaxFare);
+      twoWayPerPax.textContent = formatRupees(twoWayPaxFare);
+
+      // Render Route Legs Breakdown
+      routeBreakdownContainer.innerHTML = '';
+
+      // Show cross-line mixed discount summary banner when applicable
+      if (result.isCrossNetwork && state.ticketType !== 'standard' && result.l12LegBase > 0) {
+        const crossNoteEl = document.createElement('div');
+        crossNoteEl.className = 'rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-700 leading-relaxed';
+        crossNoteEl.innerHTML = `
+          <strong class="font-semibold text-slate-900">${ticketCfg.label} Applied:</strong>
+          Line 1/2 leg discounted to <strong class="tabular-nums">${formatRupees(result.l12LegNet)}</strong>
+          <span class="line-through text-slate-400 tabular-nums">${formatRupees(result.l12LegBase)}</span>
+          + Line 3 leg at standard <strong class="tabular-nums">${formatRupees(result.l3LegBase)}</strong>.
+        `;
+        routeBreakdownContainer.appendChild(crossNoteEl);
+      }
+
+      result.legs.forEach((leg, index) => {
+        const lStyle = getLineBadgeStyle(leg.line);
+        const legEl = document.createElement('div');
+        legEl.className = 'border border-slate-200 rounded-xl p-3 bg-white';
+
+        let fareDisplay = `<span class="text-xs font-medium text-slate-400">Included</span>`;
+        if (leg.netFare !== null) {
+          const hasStrike = leg.baseFare !== null && leg.baseFare > leg.netFare;
+          fareDisplay = hasStrike
+            ? `<span class="inline-flex items-baseline gap-1.5 tabular-nums">
+                <span class="text-[11px] line-through text-slate-400">${formatRupees(leg.baseFare)}</span>
+                <span class="font-bold text-slate-900">${formatRupees(leg.netFare)}</span>
+              </span>`
+            : `<span class="font-bold text-slate-900 tabular-nums">${formatRupees(leg.netFare)}</span>`;
+        }
+
+        legEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full ${lStyle.dot} shrink-0"></span>
+              Leg ${index + 1}: Line ${leg.line}
+            </span>
+            ${fareDisplay}
+          </div>
+          <div class="text-xs text-slate-800 font-medium leading-snug">
+            ${leg.from} &rarr; ${leg.to}
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">
+            ${leg.note}
+          </div>
+        `;
+        routeBreakdownContainer.appendChild(legEl);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * REFERENCE MATRIX MODAL RENDERER
+     * ============================================================================
+     */
+    function renderReferenceMatrix() {
+      if (state.activeMatrixTab === 'L12') {
+        tabL12Btn.className = 'min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs';
+        tabL3Btn.className = 'min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+
+        let html = `<table class="min-w-full border-collapse text-[11px] tabular-nums"><thead><tr>
+          <th class="sticky left-0 top-0 z-20 bg-slate-900 text-white px-2 py-2 text-left font-semibold border border-slate-700 min-w-[140px] sm:min-w-[170px]">Station</th>`;
+
+        L12_STATIONS.forEach(st => {
+          const headerBg = st.line === 1 ? 'bg-[#7E22CE]' : 'bg-[#0284C7]';
+          html += `<th class="sticky top-0 z-10 ${headerBg} text-white px-1.5 sm:px-2 py-2 font-semibold border border-white/20 text-center min-w-[40px] sm:min-w-[44px]" title="${st.name}">${st.code}</th>`;
+        });
+        html += `</tr></thead><tbody>`;
+
+        L12_STATIONS.forEach((rowSt, rIdx) => {
+          const rowBadge = rowSt.line === 1 ? 'bg-purple-50 text-[#7E22CE]' : 'bg-sky-50 text-[#0284C7]';
+          html += `<tr>
+            <td class="sticky left-0 z-10 ${rowBadge} font-semibold px-2 py-1.5 border border-slate-200 whitespace-nowrap max-w-[155px] sm:max-w-none truncate" title="${rowSt.name} (${rowSt.code})">
+              ${rowSt.name} <span class="opacity-75">(${rowSt.code})</span>
+            </td>`;
+          L12_MATRIX[rIdx].forEach((val, cIdx) => {
+            const isDiag = rIdx === cIdx;
+            const cellClass = isDiag ? 'bg-slate-200 font-bold text-slate-900' : 'bg-white text-slate-700 hover:bg-slate-100';
+            html += `<td class="${cellClass} px-1.5 sm:px-2 py-1.5 border border-slate-200 text-center">${val}</td>`;
+          });
+          html += `</tr>`;
+        });
+
+        html += `</tbody></table>`;
+        matrixTableWrapper.innerHTML = html;
+      } else {
+        tabL3Btn.className = 'min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs';
+        tabL12Btn.className = 'min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+
+        let html = `<table class="min-w-full border-collapse text-[11px] tabular-nums"><thead><tr>
+          <th class="sticky left-0 top-0 z-20 bg-slate-900 text-white px-2 py-2 text-left font-semibold border border-slate-700 min-w-[165px] sm:min-w-[210px]">Line 3 Station</th>`;
+
+        L3_STATIONS.forEach((st, idx) => {
+          html += `<th class="sticky top-0 z-10 bg-[#DB2777] text-white px-1.5 sm:px-2 py-2 font-semibold border border-white/20 text-center min-w-[38px] sm:min-w-[42px]" title="${st.name}">S${idx + 1}</th>`;
+        });
+        html += `</tr></thead><tbody>`;
+
+        L3_STATIONS.forEach((rowSt, rIdx) => {
+          html += `<tr>
+            <td class="sticky left-0 z-10 bg-pink-50 text-[#DB2777] font-semibold px-2 py-1.5 border border-slate-200 whitespace-nowrap max-w-[175px] sm:max-w-none truncate" title="S${rIdx + 1}. ${rowSt.name}">
+              S${rIdx + 1}. ${rowSt.name}
+            </td>`;
+          L3_MATRIX[rIdx].forEach((val, cIdx) => {
+            const isDiag = rIdx === cIdx;
+            const cellClass = isDiag ? 'bg-pink-100 font-bold text-[#DB2777]' : 'bg-white text-slate-700 hover:bg-slate-100';
+            html += `<td class="${cellClass} px-1.5 sm:px-2 py-1.5 border border-slate-200 text-center">${val}</td>`;
+          });
+          html += `</tr>`;
+        });
+
+        html += `</tbody></table>`;
+        matrixTableWrapper.innerHTML = html;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * EVENT LISTENERS
+     * ============================================================================
+     */
+    originSelect.addEventListener('change', (e) => {
+      state.originId = e.target.value;
+      render();
+    });
+
+    destSelect.addEventListener('change', (e) => {
+      state.destId = e.target.value;
+      render();
+    });
+
+    swapBtn.addEventListener('click', () => {
+      const temp = state.originId;
+      state.originId = state.destId;
+      state.destId = temp;
+      originSelect.value = state.originId;
+      destSelect.value = state.destId;
+      render();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      state.originId = 'L1_0';
+      state.destId = 'L3_7';
+      state.tripType = 'oneway';
+      state.passengers = 1;
+      state.ticketType = 'standard';
+      originSelect.value = state.originId;
+      destSelect.value = state.destId;
+      render();
+    });
+
+    tripOneWayBtn.addEventListener('click', () => {
+      state.tripType = 'oneway';
+      render();
+    });
+
+    tripRoundBtn.addEventListener('click', () => {
+      state.tripType = 'roundtrip';
+      render();
+    });
+
+    decPaxBtn.addEventListener('click', () => {
+      if (state.passengers > 1) {
+        state.passengers -= 1;
+        render();
+      }
+    });
+
+    incPaxBtn.addEventListener('click', () => {
+      if (state.passengers < 10) {
+        state.passengers += 1;
+        render();
+      }
+    });
+
+    [ticketStandardBtn, ticketOnePuneBtn, ticketVidyarthiBtn].forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ticketType = btn.dataset.ticket;
+        render();
+      });
+    });
+
+    copyFareBtn.addEventListener('click', () => {
+      const origin = ALL_STATIONS_MAP[state.originId];
+      const dest = ALL_STATIONS_MAP[state.destId];
+      const ticketCfg = TICKET_TYPES[state.ticketType] || TICKET_TYPES.standard;
+      const res = calculateJourney(origin, dest, state.ticketType);
+      const mult = state.tripType === 'roundtrip' ? 2 : 1;
+      const total = Math.round(res.netOneWay * mult * state.passengers * 100) / 100;
+
+      const summaryText = [
+        `Pune Metro Fare Estimate`,
+        `From: ${origin.name} (Line ${origin.line})`,
+        `To: ${dest.name} (Line ${dest.line})`,
+        `Pass / Ticket: ${ticketCfg.shortLabel}`,
+        `Route: ${res.routeCategory}`,
+        `One-Way (1 Pax): ${formatRupees(res.netOneWay)}`,
+        `Two-Way (1 Pax): ${formatRupees(res.netOneWay * 2)}`,
+        `Total (${state.passengers} Pax, ${state.tripType === 'roundtrip' ? 'Two-Way' : 'One-Way'}): ${formatRupees(total)}`
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = summaryText;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+
+      copyBtnText.textContent = 'Copied to Clipboard';
+      setTimeout(() => {
+        copyBtnText.textContent = 'Copy Fare Breakdown';
+      }, 2000);
+    });
+
+    // Modal handlers
+    function openMatrixModal() {
+      matrixModal.classList.remove('hidden');
+      renderReferenceMatrix();
+    }
+
+    function closeMatrixModal() {
+      matrixModal.classList.add('hidden');
+    }
+
+    openMatrixBtn.addEventListener('click', openMatrixModal);
+    openMatrixBtnMobile.addEventListener('click', openMatrixModal);
+    closeMatrixBtn.addEventListener('click', closeMatrixModal);
+    closeMatrixBtnMobile.addEventListener('click', closeMatrixModal);
+
+    matrixModal.addEventListener('click', (e) => {
+      if (e.target === matrixModal) {
+        closeMatrixModal();
+      }
+    });
+
+    tabL12Btn.addEventListener('click', () => {
+      state.activeMatrixTab = 'L12';
+      renderReferenceMatrix();
+    });
+
+    tabL3Btn.addEventListener('click', () => {
+      state.activeMatrixTab = 'L3';
+      renderReferenceMatrix();
+    });
+
+    // Boot application
+    populateStationDropdowns();
+    render();
+  </script>
+</body>
+</html>
